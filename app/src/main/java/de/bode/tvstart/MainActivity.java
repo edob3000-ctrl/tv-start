@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         if (intent != null && intent.getBooleanExtra(EXTRA_AUTO, false)) {
             intent.removeExtra(EXTRA_AUTO);
             if (Apps.autoMirror(this)) {
-                Apps.mirror(this, true);
+                Apps.mirror(this);
             }
         }
     }
@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject();
             try {
                 o.put("address", RemoteServer.address());
-                o.put("adb", Adb.status());
+                o.put("autostart", Apps.mayStartFromBackground(MainActivity.this));
                 o.put("auto", Apps.autoMirror(MainActivity.this));
             } catch (Exception ignored) {
             }
@@ -143,7 +143,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Apps.launch(MainActivity.this, pkg, true);
+                    Apps.launch(MainActivity.this, pkg);
                 }
             });
         }
@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    Apps.mirror(MainActivity.this, true);
+                    Apps.mirror(MainActivity.this);
                 }
             });
         }

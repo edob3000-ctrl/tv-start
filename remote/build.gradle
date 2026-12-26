@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+
+android {
+    namespace 'de.bode.tvremote'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'de.bode.tvremote'
+        minSdk 26
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        fixed {
+            storeFile file('../tvstart.keystore')
+            storePassword 'tvstart'
+            keyAlias 'tvstart'
+            keyPassword 'tvstart'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    // Die Fernbedienungs-Seite liegt bei der Stick-App und wird hier mitgenutzt.
+    sourceSets {
+        main {
+            assets.srcDirs += ['../app/src/main/assets']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/*.kotlin_module', 'META-INF/versions/**', 'META-INF/*.version', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/AL2.0', 'META-INF/LGPL2.1']
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // ADB-Verbindung vom Handy zum Stick: Tasten, Lautstaerke, Aufwecken, App-Starts.
+    implementation('dev.mobile:dadb:1.2.7') {
+        exclude group: 'org.junit.jupiter'
+        exclude group: 'org.junit.platform'
+        exclude group: 'org.junit'
+        exclude group: 'org.opentest4j'
+        exclude group: 'org.apiguardian'
+    }
+}

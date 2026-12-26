@@ -99,7 +99,7 @@ body{font-family:"Amazon Ember",Roboto,system-ui,sans-serif;color:#D5DBE0}
 <script>
 var A = window.Android || {
   getApps: function () { return '[]'; },
-  info: function () { return '{"address":"","adb":"Vorschau","auto":true}'; },
+  info: function () { return '{"address":"","autostart":false,"auto":true}'; },
   launch: function () {}, mirror: function () {}, settings: function () {},
   toggleAuto: function () { return true; }
 };
@@ -157,8 +157,8 @@ function status() {
   try { i = JSON.parse(A.info()); } catch (e) {}
   auto = i.auto !== false;
   var parts = [];
-  if (i.address) parts.push('Fernbedienung am Handy: ' + i.address);
-  if (i.adb) parts.push('Steuerung: ' + i.adb);
+  if (i.address) parts.push('Adresse für die Fold-App: ' + i.address.split(':')[0]);
+  parts.push(i.autostart ? 'Autostart freigegeben' : 'Autostart wartet auf die Fold-App');
   document.getElementById('foot').textContent = parts.join('   ·   ');
   paint();
 }

@@ -48,14 +48,3 @@ android {
         checkReleaseBuilds false
     }
 }
-
-dependencies {
-    // ADB-Verbindung zum Stick selbst: Tasten, Lautstaerke, Aufwecken.
-    implementation('dev.mobile:dadb:1.2.7') {
-        exclude group: 'org.junit.jupiter'
-        exclude group: 'org.junit.platform'
-        exclude group: 'org.junit'
-        exclude group: 'org.opentest4j'
-        exclude group: 'org.apiguardian'
-    }
-}

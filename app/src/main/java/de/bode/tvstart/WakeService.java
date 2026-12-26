@@ -79,7 +79,6 @@ public class WakeService extends Service {
                 server.start();
             }
         }
-        Adb.run(this, "true");
     }
 
     @Override

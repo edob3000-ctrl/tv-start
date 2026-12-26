@@ -1,4 +1,4 @@
-package de.bode.tvstart;
+package de.bode.tvremote;
 
 import android.content.Context;
 
@@ -7,69 +7,72 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import dadb.AdbKeyPair;
-import dadb.AdbShellResponse;
 import dadb.Dadb;
 
 /**
- * Verbindung der App zum ADB-Dienst des Sticks selbst (127.0.0.1:5555).
- * Darueber laufen Tasten, Lautstaerke, Aufwecken und Starts aus dem Hintergrund.
+ * ADB-Verbindung vom Handy zum Fire TV Stick (Port 5555 im Heimnetz).
  * Beim ersten Mal fragt der Fernseher "USB-Debugging zulassen?".
  */
-final class Adb {
+final class PhoneAdb {
 
     private static final ExecutorService QUEUE = Executors.newSingleThreadExecutor();
     private static Dadb conn;
+    private static String connectedHost = "";
     private static volatile String status = "nicht verbunden";
 
-    private Adb() {
+    private PhoneAdb() {
     }
 
     static String status() {
         return status;
     }
 
-    static boolean connected() {
-        return "verbunden".equals(status);
-    }
-
-    /** Befehl in die Warteschlange stellen, ohne auf das Ergebnis zu warten. */
-    static void run(final Context context, final String command) {
+    static void run(Context context, final String host, final String command) {
         final Context app = context.getApplicationContext();
         QUEUE.execute(new Runnable() {
             @Override
             public void run() {
-                exec(app, command);
+                exec(app, host, command);
             }
         });
     }
 
-    /** Befehl ausfuehren und Ausgabe liefern; null bei Fehler. */
-    static synchronized String exec(Context context, String command) {
+    private static synchronized void exec(Context context, String host, String command) {
+        if (host == null || host.isEmpty()) {
+            status = "Stick-Adresse fehlt";
+            return;
+        }
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                if (conn == null) {
-                    status = "wartet auf Freigabe am Fernseher";
+                if (conn == null || !host.equals(connectedHost)) {
+                    close();
+                    status = "verbinde … bitte am Fernseher zulassen";
                     File dir = context.getFilesDir();
                     File priv = new File(dir, "adbkey");
                     File pub = new File(dir, "adbkey.pub");
                     if (!priv.exists() || !pub.exists()) {
                         AdbKeyPair.generate(priv, pub);
                     }
-                    conn = Dadb.create("127.0.0.1", 5555, AdbKeyPair.read(priv, pub));
-                    // Erlaubt der App, sich selbst und andere Apps aus dem Hintergrund zu starten.
-                    conn.shell("appops set " + context.getPackageName()
-                            + " SYSTEM_ALERT_WINDOW allow");
+                    conn = Dadb.create(host, 5555, AdbKeyPair.read(priv, pub));
+                    connectedHost = host;
+                    // Erlaubt der Stick-App den Autostart und Starts aus dem Hintergrund.
+                    conn.shell("appops set de.bode.tvstart SYSTEM_ALERT_WINDOW allow");
                     status = "verbunden";
                 }
-                AdbShellResponse response = conn.shell(command);
-                return response.getAllOutput();
+                conn.shell(command);
+                status = "verbunden";
+                return;
             } catch (Throwable t) {
                 close();
                 String msg = t.getMessage();
                 status = "Fehler: " + (msg != null ? msg : t.getClass().getSimpleName());
             }
         }
-        return null;
+    }
+
+    static synchronized void reset() {
+        close();
+        status = "nicht verbunden";
     }
 
     private static void close() {
@@ -80,5 +83,6 @@ final class Adb {
         } catch (Throwable ignored) {
         }
         conn = null;
+        connectedHost = "";
     }
 }

@@ -16,29 +16,11 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
 import java.util.Enumeration;
-import java.util.HashMap;
-import java.util.Map;
 
 /** Kleiner Webserver im Heimnetz: liefert die Fernbedienungs-Seite und nimmt ihre Befehle an. */
 final class RemoteServer extends Thread {
 
     static final int PORT = 8765;
-
-    private static final Map<String, Integer> KEYS = new HashMap<String, Integer>();
-
-    static {
-        KEYS.put("up", 19);
-        KEYS.put("down", 20);
-        KEYS.put("left", 21);
-        KEYS.put("right", 22);
-        KEYS.put("ok", 23);
-        KEYS.put("back", 4);
-        KEYS.put("play", 85);
-        KEYS.put("louder", 24);
-        KEYS.put("quieter", 25);
-        KEYS.put("mute", 164);
-        KEYS.put("power", 26);
-    }
 
     private final Context context;
 
@@ -121,25 +103,25 @@ final class RemoteServer extends Thread {
                 type = "application/json; charset=utf-8";
             } else if ("/api/status".equals(path)) {
                 JSONObject o = new JSONObject();
-                o.put("adb", Adb.status());
+                o.put("autostart", Apps.mayStartFromBackground(context));
                 o.put("auto", Apps.autoMirror(context));
                 body = o.toString().getBytes("UTF-8");
                 type = "application/json; charset=utf-8";
             } else if ("/api/launch".equals(path)) {
-                body = Apps.launch(context, param(query, "pkg"), false).getBytes("UTF-8");
+                body = Apps.launch(context, param(query, "pkg")).getBytes("UTF-8");
             } else if ("/api/mirror".equals(path)) {
-                body = Apps.mirror(context, false).getBytes("UTF-8");
+                body = Apps.mirror(context).getBytes("UTF-8");
             } else if ("/api/home".equals(path)) {
-                body = Apps.home(context, false).getBytes("UTF-8");
+                body = Apps.home(context).getBytes("UTF-8");
             } else if ("/api/key".equals(path)) {
-                body = key(param(query, "k")).getBytes("UTF-8");
+                body = "Tasten und Lautstaerke gehen nur ueber die Fold-App".getBytes("UTF-8");
             } else {
                 body = "Nicht gefunden".getBytes("UTF-8");
             }
 
             OutputStream out = socket.getOutputStream();
             out.write(("HTTP/1.1 200 OK\r\nContent-Type: " + type + "\r\nContent-Length: "
-                    + body.length + "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
+                    + body.length + "\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
                     .getBytes("UTF-8"));
             out.write(body);
             out.flush();
@@ -150,18 +132,6 @@ final class RemoteServer extends Thread {
             } catch (Throwable ignored) {
             }
         }
-    }
-
-    private String key(String name) {
-        Integer code = KEYS.get(name);
-        if (code == null) {
-            return "Unbekannte Taste";
-        }
-        if (!"power".equals(name)) {
-            Apps.wake(context);
-        }
-        Adb.run(context, "input keyevent " + code);
-        return Adb.connected() ? "Gesendet" : "Steuerung: " + Adb.status();
     }
 
     private static String param(String query, String name) {

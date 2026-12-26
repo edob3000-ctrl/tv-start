@@ -9,7 +9,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Base64;
 
@@ -119,6 +118,7 @@ final class Apps {
                 JSONObject o = new JSONObject();
                 o.put("pkg", e.packageName);
                 o.put("label", e.label);
+                o.put("cmp", e.component);
                 o.put("icon", e.icon == null ? "" : e.icon);
                 arr.put(o);
             }
@@ -162,8 +162,8 @@ final class Apps {
 
     // ---------- Starten ----------
 
-    /** Darf die App Fenster aus dem Hintergrund oeffnen? Erst nach der ADB-Freigabe. */
-    private static boolean mayStartFromBackground(Context context) {
+    /** Darf die App Fenster aus dem Hintergrund oeffnen? Erst nach der Freigabe durch die Fold-App. */
+    static boolean mayStartFromBackground(Context context) {
         try {
             return Settings.canDrawOverlays(context);
         } catch (Throwable t) {
@@ -171,58 +171,33 @@ final class Apps {
         }
     }
 
-    static void wake(Context context) {
-        try {
-            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-            if (pm != null && !pm.isInteractive()) {
-                Adb.run(context, "input keyevent 224");
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    static String launch(Context context, String packageName, boolean foreground) {
+    static String launch(Context context, String packageName) {
         for (Entry e : wall(context)) {
             if (e.packageName.equals(packageName)) {
-                wake(context);
-                if (foreground || mayStartFromBackground(context)) {
-                    try {
-                        context.startActivity(e.intent);
-                        return e.label + " startet";
-                    } catch (Exception ignored) {
-                    }
+                try {
+                    context.startActivity(e.intent);
+                } catch (Exception ignored) {
                 }
-                Adb.run(context, "am start -n " + e.component);
                 return e.label + " startet";
             }
         }
         return "App nicht gefunden";
     }
 
-    static String mirror(Context context, boolean foreground) {
-        wake(context);
-        if (foreground || mayStartFromBackground(context)) {
-            try {
-                Intent sink = new Intent();
-                sink.setComponent(new ComponentName("com.amazon.cast.sink",
-                        "com.amazon.cast.sink.DisplayMirroringSinkActivity"));
-                sink.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(sink);
-                return "Bildschirmspiegelung startet";
-            } catch (Exception ignored) {
-            }
+    static String mirror(Context context) {
+        try {
+            Intent sink = new Intent();
+            sink.setComponent(new ComponentName("com.amazon.cast.sink",
+                    "com.amazon.cast.sink.DisplayMirroringSinkActivity"));
+            sink.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(sink);
+        } catch (Exception ignored) {
         }
-        Adb.run(context, "am start -n com.amazon.cast.sink/.DisplayMirroringSinkActivity");
         return "Bildschirmspiegelung startet";
     }
 
-    static String home(Context context, boolean auto) {
-        wake(context);
-        if (mayStartFromBackground(context)) {
-            MainActivity.launch(context, auto);
-        } else {
-            Adb.run(context, "am start -n " + context.getPackageName() + "/.MainActivity");
-        }
+    static String home(Context context) {
+        MainActivity.launch(context, false);
         return "Zur Kommandozentrale";
     }
 

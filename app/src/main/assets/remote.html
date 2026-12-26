@@ -50,7 +50,7 @@ button:active{background:#1B2F40 !important;border-color:#8FC1E3 !important}
 
   <div id="keys">
     <button data-key="back">Zurück</button>
-    <button data-call="/api/home">Zentrale</button>
+    <button data-act="home">Zentrale</button>
     <button data-key="play">Play / Pause</button>
     <button data-key="quieter">Leiser</button>
     <button data-key="mute">Stumm</button>
@@ -58,38 +58,74 @@ button:active{background:#1B2F40 !important;border-color:#8FC1E3 !important}
   </div>
 </div>
 <script>
+var P = window.Phone || null;
+var host = P ? P.host() : '';
+var base = P ? 'http://' + host + ':8765' : '';
 var statusEl = document.getElementById('status');
+var busy = 0;
 function say(t) { statusEl.textContent = t; }
-function call(url, label) {
-  if (label) say(label);
-  fetch(url, { cache: 'no-store' })
-    .then(function (r) { return r.text(); })
-    .then(function (t) { if (t && t !== 'Gesendet') say(t); })
-    .catch(function () { say('Stick nicht erreichbar'); });
-}
 function esc(t) {
   return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 }
+function web(url, label) {
+  if (label) say(label);
+  fetch(base + url, { cache: 'no-store' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) { if (t) say(t); })
+    .catch(function () { say('Stick nicht erreichbar'); });
+}
 var names = { up: 'Hoch', down: 'Runter', left: 'Links', right: 'Rechts', ok: 'OK', back: 'Zurück', play: 'Play / Pause', quieter: 'Leiser', mute: 'Stumm', louder: 'Lauter', power: 'Ein/Aus' };
+function note(label) { say(label); busy = Date.now(); }
 document.addEventListener('click', function (e) {
   var b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.key) call('/api/key?k=' + b.dataset.key, names[b.dataset.key]);
-  else if (b.dataset.call) call(b.dataset.call, b.textContent);
-  else if (b.dataset.pkg) call('/api/launch?pkg=' + encodeURIComponent(b.dataset.pkg), b.dataset.label + ' startet …');
+  var d = b.dataset;
+  if (d.host) { P.askHost(); return; }
+  if (d.key) {
+    if (P) { P.key(d.key); note(names[d.key]); }
+    else web('/api/key?k=' + d.key, names[d.key]);
+  } else if (d.act === 'home') {
+    if (P) { P.home(); note('Zur Kommandozentrale'); } else web('/api/home', 'Zur Kommandozentrale');
+  } else if (d.act === 'mirror') {
+    if (P) { P.mirror(); note('Bildschirmspiegelung startet …'); } else web('/api/mirror', 'Bildschirmspiegelung startet …');
+  } else if (d.pkg) {
+    if (P) { P.launch(d.cmp); note(d.label + ' startet …'); }
+    else web('/api/launch?pkg=' + encodeURIComponent(d.pkg), d.label + ' startet …');
+  }
 });
+function draw(apps) {
+  var h = '<button class="app" data-act="mirror">Bildschirm spiegeln</button>';
+  for (var i = 0; i < apps.length && i < 7; i++) {
+    h += '<button class="app" data-pkg="' + esc(apps[i].pkg) + '" data-cmp="' + esc(apps[i].cmp || '') +
+      '" data-label="' + esc(apps[i].label) + '">' +
+      (apps[i].icon ? '<img alt="" src="' + apps[i].icon + '">' : '') + esc(apps[i].label) + '</button>';
+  }
+  document.getElementById('wall').innerHTML = h;
+}
 function load() {
-  fetch('/api/apps', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (apps) {
-    var h = '<button class="app" data-call="/api/mirror">Bildschirm spiegeln</button>';
-    for (var i = 0; i < apps.length && i < 7; i++) {
-      h += '<button class="app" data-pkg="' + esc(apps[i].pkg) + '" data-label="' + esc(apps[i].label) + '">' +
-        (apps[i].icon ? '<img alt="" src="' + apps[i].icon + '">' : '') + esc(apps[i].label) + '</button>';
-    }
-    document.getElementById('wall').innerHTML = h;
-  }).catch(function () { say('Stick nicht erreichbar'); });
-  fetch('/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
-    say(s.adb === 'verbunden' ? 'Verbunden mit dem Stick' : 'Steuerung: ' + s.adb);
-  }).catch(function () {});
+  var cached = null;
+  try { cached = JSON.parse(localStorage.getItem('apps') || 'null'); } catch (e) {}
+  draw(cached || []);
+  if (P && !host) { say('Stick-Adresse fehlt'); return; }
+  fetch(base + '/api/apps', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (apps) {
+    draw(apps);
+    try { localStorage.setItem('apps', JSON.stringify(apps)); } catch (e) {}
+  }).catch(function () { if (!cached) say('Stick nicht erreichbar'); });
+}
+function poll() {
+  if (!P || Date.now() - busy < 2500) return;
+  var s = P.status();
+  say(s === 'verbunden' ? 'Verbunden mit dem Stick' : 'Steuerung: ' + s);
+}
+if (P) {
+  var foot = document.createElement('button');
+  foot.dataset.host = '1';
+  foot.style.cssText = 'background:none;border:0;color:#8E9AA5;font-size:14px;padding:12px;text-decoration:underline';
+  foot.textContent = 'Stick-Adresse: ' + (host || 'fehlt') + ' ändern';
+  document.getElementById('page').appendChild(foot);
+  setInterval(poll, 1000);
+} else {
+  say('Im Browser: nur App-Starts. Tasten gehen über die Fold-App.');
 }
 load();
 </script>
