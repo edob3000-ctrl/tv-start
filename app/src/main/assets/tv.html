@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=1280, user-scalable=no">
 <title>TV Start</title>
 <style>
 html,body{margin:0;height:100%;background:#020304;overflow:hidden}
@@ -105,7 +106,10 @@ var A = window.Android || {
 var wall = [], desk = [], focus = 0, auto = true;
 
 function fit() {
-  var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  var w = document.documentElement.clientWidth || window.innerWidth;
+  var h = document.documentElement.clientHeight || window.innerHeight;
+  if (!w || !h) return;
+  var s = Math.min(w / 1280, h / 720);
   document.getElementById('stage').style.transform = 'scale(' + s + ')';
 }
 function esc(t) {
@@ -209,6 +213,8 @@ window.addEventListener('resize', fit);
 fit(); refresh();
 setInterval(tick, 10000);
 setInterval(status, 5000);
+setInterval(fit, 1500);
+window.addEventListener('load', fit);
 </script>
 </body>
 </html>
