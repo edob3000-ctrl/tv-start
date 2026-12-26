@@ -10,11 +10,16 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 
-/** Laeuft im Hintergrund und holt die Oberflaeche nach vorn, wenn der Stick aufwacht. */
+/**
+ * Laeuft im Hintergrund: holt die Oberflaeche nach vorn, wenn der Stick aufwacht,
+ * und haelt den Webserver fuer die Fernbedienung am Leben.
+ */
 public class WakeService extends Service {
 
     private static final String CHANNEL = "tvstart";
+    private static RemoteServer server;
 
     private final BroadcastReceiver screenOn = new BroadcastReceiver() {
         @Override
@@ -24,6 +29,7 @@ public class WakeService extends Service {
     };
 
     private boolean registered = false;
+    private PowerManager.WakeLock wakeLock;
 
     static void start(Context context) {
         try {
@@ -51,13 +57,29 @@ public class WakeService extends Service {
             b = new Notification.Builder(this);
         }
         Notification n = b.setContentTitle("TV Start")
-                .setContentText("Autostart aktiv")
+                .setContentText("Kommandozentrale aktiv")
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .build();
         startForeground(1, n);
 
         registerReceiver(screenOn, new IntentFilter(Intent.ACTION_SCREEN_ON));
         registered = true;
+
+        // Damit die Fernbedienung den Stick auch im Schlaf erreicht.
+        try {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "tvstart:remote");
+            wakeLock.acquire();
+        } catch (Throwable ignored) {
+        }
+
+        synchronized (WakeService.class) {
+            if (server == null) {
+                server = new RemoteServer(this);
+                server.start();
+            }
+        }
+        Adb.run(this, "true");
     }
 
     @Override
@@ -72,6 +94,12 @@ public class WakeService extends Service {
                 unregisterReceiver(screenOn);
             } catch (Exception ignored) {
             }
+        }
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) {
+                wakeLock.release();
+            }
+        } catch (Throwable ignored) {
         }
         super.onDestroy();
     }

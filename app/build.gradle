@@ -37,8 +37,19 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    packaging {
+        resources {
+            excludes += ['META-INF/*.kotlin_module', 'META-INF/versions/**', 'META-INF/*.version']
+        }
+    }
+
     lint {
         abortOnError false
         checkReleaseBuilds false
     }
+}
+
+dependencies {
+    // ADB-Verbindung zum Stick selbst: Tasten, Lautstaerke, Aufwecken.
+    implementation 'dev.mobile:dadb:1.2.7'
 }

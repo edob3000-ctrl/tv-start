@@ -1,58 +1,24 @@
 package de.bode.tvstart;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.util.TypedValue;
-import android.view.Gravity;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.GridLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextClock;
-import android.widget.TextView;
+import android.view.KeyEvent;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
 import android.widget.Toast;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import org.json.JSONObject;
 
+/** Der Startbildschirm: die Hoehle mit der Monitorwand, gezeichnet in assets/tv.html. */
 public class MainActivity extends Activity {
 
     static final String EXTRA_AUTO = "auto";
-    private static final String PREFS = "tvstart";
-    private static final String KEY_AUTO_MIRROR = "autoMirror";
 
-    private static final int COLUMNS = 4;
-    private static final int BG = Color.parseColor("#101418");
-    private static final int TILE = Color.parseColor("#1E252D");
-    private static final int ACCENT = Color.parseColor("#3DDC97");
-    private static final int TEXT = Color.parseColor("#E8EDF2");
-    private static final int MUTED = Color.parseColor("#8A96A3");
-
-    /** Reihenfolge der Favoriten: Apps, deren Name eines dieser Woerter enthaelt, stehen vorn. */
-    private static final String[] FAVORITES = {
-            "silk", "youtube", "waipu", "netflix", "prime video"
-    };
-
-    private GridLayout grid;
-    private TextView autoLabel;
-    private View firstTile;
+    private WebView web;
 
     static void launch(Context context, boolean auto) {
         try {
@@ -64,10 +30,23 @@ public class MainActivity extends Activity {
         }
     }
 
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        buildUi();
+        Apps.invalidate();
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.BLACK);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setAllowFileAccess(true);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.loadUrl("file:///android_asset/tv.html");
+        setContentView(web);
+        web.requestFocus();
+
         WakeService.start(this);
         handleIntent(getIntent());
     }
@@ -82,315 +61,117 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        fillGrid();
+        js("window.refresh && refresh()");
     }
 
     private void handleIntent(Intent intent) {
         if (intent != null && intent.getBooleanExtra(EXTRA_AUTO, false)) {
             intent.removeExtra(EXTRA_AUTO);
-            if (prefs().getBoolean(KEY_AUTO_MIRROR, true)) {
-                startMirroring();
+            if (Apps.autoMirror(this)) {
+                Apps.mirror(this, true);
             }
         }
     }
 
-    private SharedPreferences prefs() {
-        return getSharedPreferences(PREFS, MODE_PRIVATE);
+    private void js(String code) {
+        if (web != null) {
+            web.evaluateJavascript(code, null);
+        }
     }
 
-    private int dp(float v) {
-        return (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
-                getResources().getDisplayMetrics());
+    /** Fernbedienungstasten direkt an die Seite reichen. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        String key = null;
+        switch (event.getKeyCode()) {
+            case KeyEvent.KEYCODE_DPAD_UP:
+                key = "up";
+                break;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                key = "down";
+                break;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                key = "left";
+                break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                key = "right";
+                break;
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                key = "ok";
+                break;
+            case KeyEvent.KEYCODE_BACK:
+                return true;
+            default:
+                break;
+        }
+        if (key == null) {
+            return super.dispatchKeyEvent(event);
+        }
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            js("window.onKey && onKey('" + key + "')");
+        }
+        return true;
     }
 
-    // ---------- Oberflaeche ----------
+    private final class Bridge {
 
-    private void buildUi() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(BG);
-        root.setPadding(dp(48), dp(28), dp(48), dp(0));
+        @JavascriptInterface
+        public String getApps() {
+            return Apps.json(MainActivity.this);
+        }
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-
-        TextView title = new TextView(this);
-        title.setText("TV Start");
-        title.setTextColor(TEXT);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        header.addView(title, new LinearLayout.LayoutParams(0,
-                ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextClock clock = new TextClock(this);
-        clock.setFormat24Hour("HH:mm");
-        clock.setFormat12Hour("HH:mm");
-        clock.setTextColor(MUTED);
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
-        header.addView(clock);
-
-        root.addView(header);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(0, dp(20), 0, dp(40));
-
-        grid = new GridLayout(this);
-        grid.setColumnCount(COLUMNS);
-        scroll.addView(grid);
-
-        root.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        setContentView(root);
-    }
-
-    private void fillGrid() {
-        View focused = getCurrentFocus();
-        Object focusedTag = focused != null ? focused.getTag() : null;
-
-        grid.removeAllViews();
-        firstTile = null;
-
-        addTile("mirror", "Bildschirm spiegeln", null, new Runnable() {
-            @Override
-            public void run() {
-                startMirroring();
+        @JavascriptInterface
+        public String info() {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("address", RemoteServer.address());
+                o.put("adb", Adb.status());
+                o.put("auto", Apps.autoMirror(MainActivity.this));
+            } catch (Exception ignored) {
             }
-        });
+            return o.toString();
+        }
 
-        PackageManager pm = getPackageManager();
-        for (final AppEntry app : loadApps(pm)) {
-            addTile(app.packageName, app.label, app.image, new Runnable() {
+        @JavascriptInterface
+        public void launch(final String pkg) {
+            runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    try {
-                        startActivity(app.intent);
-                    } catch (Exception e) {
-                        toast("Konnte " + app.label + " nicht starten");
-                    }
+                    Apps.launch(MainActivity.this, pkg, true);
                 }
             });
         }
 
-        View auto = addTile("auto", autoText(), null, new Runnable() {
-            @Override
-            public void run() {
-                boolean on = !prefs().getBoolean(KEY_AUTO_MIRROR, true);
-                prefs().edit().putBoolean(KEY_AUTO_MIRROR, on).apply();
-                if (autoLabel != null) {
-                    autoLabel.setText(autoText());
+        @JavascriptInterface
+        public void mirror() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Apps.mirror(MainActivity.this, true);
                 }
-            }
-        });
-        autoLabel = (TextView) auto.findViewWithTag("label");
-
-        addTile("settings", "Einstellungen", null, new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
-                } catch (Exception e) {
-                    toast("Einstellungen nicht erreichbar");
-                }
-            }
-        });
-
-        View target = focusedTag != null ? grid.findViewWithTag(focusedTag) : null;
-        if (target == null) {
-            target = firstTile;
-        }
-        if (target != null) {
-            target.requestFocus();
-        }
-    }
-
-    private String autoText() {
-        return prefs().getBoolean(KEY_AUTO_MIRROR, true)
-                ? "Spiegeln beim Einschalten: AN"
-                : "Spiegeln beim Einschalten: AUS";
-    }
-
-    private View addTile(String tag, String label, Drawable image, final Runnable action) {
-        int margin = dp(8);
-        int width = (getResources().getDisplayMetrics().widthPixels - dp(96)) / COLUMNS
-                - 2 * margin;
-        int height = width * 9 / 16 + dp(34);
-
-        final LinearLayout tile = new LinearLayout(this);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER);
-        tile.setPadding(dp(10), dp(10), dp(10), dp(8));
-        tile.setFocusable(true);
-        tile.setFocusableInTouchMode(false);
-        tile.setClickable(true);
-        tile.setTag(tag);
-        tile.setBackground(tileBackground(false));
-
-        if (image != null) {
-            ImageView iv = new ImageView(this);
-            iv.setImageDrawable(image);
-            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            tile.addView(iv, new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            });
         }
 
-        TextView tv = new TextView(this);
-        tv.setTag("label");
-        tv.setText(label);
-        tv.setTextColor(TEXT);
-        tv.setGravity(Gravity.CENTER);
-        tv.setMaxLines(image != null ? 1 : 3);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, image != null ? 13 : 17);
-        if (image == null) {
-            tv.setTypeface(Typeface.DEFAULT_BOLD);
+        @JavascriptInterface
+        public boolean toggleAuto() {
+            return Apps.toggleAutoMirror(MainActivity.this);
         }
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.topMargin = image != null ? dp(6) : 0;
-        tile.addView(tv, tlp);
 
-        tile.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override
-            public void onFocusChange(View v, boolean hasFocus) {
-                v.setBackground(tileBackground(hasFocus));
-                float s = hasFocus ? 1.06f : 1f;
-                v.animate().scaleX(s).scaleY(s).setDuration(120).start();
-            }
-        });
-        tile.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                action.run();
-            }
-        });
-
-        GridLayout.LayoutParams lp = new GridLayout.LayoutParams();
-        lp.width = width;
-        lp.height = height;
-        lp.setMargins(margin, margin, margin, margin);
-        grid.addView(tile, lp);
-
-        if (firstTile == null) {
-            firstTile = tile;
-        }
-        return tile;
-    }
-
-    private GradientDrawable tileBackground(boolean focused) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(TILE);
-        d.setCornerRadius(dp(12));
-        d.setStroke(dp(3), focused ? ACCENT : TILE);
-        return d;
-    }
-
-    // ---------- Apps ----------
-
-    private static class AppEntry {
-        String packageName;
-        String label;
-        Drawable image;
-        Intent intent;
-        int rank;
-    }
-
-    private List<AppEntry> loadApps(PackageManager pm) {
-        List<AppEntry> out = new ArrayList<AppEntry>();
-        Set<String> seen = new HashSet<String>();
-        seen.add(getPackageName());
-
-        String[] categories = {
-                Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER
-        };
-        for (String category : categories) {
-            Intent query = new Intent(Intent.ACTION_MAIN);
-            query.addCategory(category);
-            List<ResolveInfo> found;
-            try {
-                found = pm.queryIntentActivities(query, 0);
-            } catch (Exception e) {
-                continue;
-            }
-            for (ResolveInfo ri : found) {
-                if (ri.activityInfo == null) {
-                    continue;
-                }
-                String pkg = ri.activityInfo.packageName;
-                if (!seen.add(pkg)) {
-                    continue;
-                }
-                AppEntry a = new AppEntry();
-                a.packageName = pkg;
-                CharSequence l = ri.loadLabel(pm);
-                a.label = l != null ? l.toString() : pkg;
-                Drawable banner = null;
-                try {
-                    banner = ri.activityInfo.loadBanner(pm);
-                    if (banner == null) {
-                        banner = ri.activityInfo.applicationInfo.loadBanner(pm);
+        @JavascriptInterface
+        public void settings() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Einstellungen nicht erreichbar",
+                                Toast.LENGTH_LONG).show();
                     }
-                } catch (Exception ignored) {
                 }
-                a.image = banner != null ? banner : ri.loadIcon(pm);
-                Intent launch = new Intent(Intent.ACTION_MAIN);
-                launch.addCategory(category);
-                launch.setComponent(new ComponentName(pkg, ri.activityInfo.name));
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                a.intent = launch;
-                a.rank = rankOf(a.label);
-                out.add(a);
-            }
+            });
         }
-
-        Collections.sort(out, new Comparator<AppEntry>() {
-            @Override
-            public int compare(AppEntry x, AppEntry y) {
-                if (x.rank != y.rank) {
-                    return x.rank - y.rank;
-                }
-                return x.label.compareToIgnoreCase(y.label);
-            }
-        });
-        return out;
-    }
-
-    private static int rankOf(String label) {
-        String l = label.toLowerCase(Locale.ROOT);
-        for (int i = 0; i < FAVORITES.length; i++) {
-            if (l.contains(FAVORITES[i])) {
-                return i;
-            }
-        }
-        return FAVORITES.length;
-    }
-
-    // ---------- Bildschirmspiegelung ----------
-
-    private void startMirroring() {
-        // Fire OS: eingebauter Miracast-Empfaenger ("Bildschirmspiegelung aktivieren").
-        Intent sink = new Intent();
-        sink.setComponent(new ComponentName("com.amazon.cast.sink",
-                "com.amazon.cast.sink.DisplayMirroringSinkActivity"));
-        sink.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            startActivity(sink);
-            return;
-        } catch (Exception ignored) {
-        }
-        try {
-            Intent cast = new Intent("android.settings.CAST_SETTINGS");
-            cast.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(cast);
-            return;
-        } catch (Exception ignored) {
-        }
-        toast("Bildschirmspiegelung liess sich nicht starten");
-    }
-
-    private void toast(String text) {
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show();
     }
 }

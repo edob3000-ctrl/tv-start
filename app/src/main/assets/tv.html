@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>TV Start</title>
+<style>
+html,body{margin:0;height:100%;background:#020304;overflow:hidden}
+body{font-family:"Amazon Ember",Roboto,system-ui,sans-serif;color:#D5DBE0}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;overflow:hidden;transform-origin:0 0;background:#020304}
+#date{position:absolute;left:56px;top:30px;font-size:20px;font-weight:300;color:#A9B2BB}
+#clock{position:absolute;right:56px;top:22px;font-size:44px;font-weight:300;line-height:1;color:#D5DBE0}
+#msg{position:absolute;left:196px;top:92px;width:888px;text-align:center;font-size:18px;color:#8FC1E3}
+#wall{position:absolute;left:219px;top:148px;width:842px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+#desk{position:absolute;left:310px;top:472px;width:660px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.tile{position:relative;height:121px;box-sizing:border-box;background:#0B141B;border:2px solid #1A2630;border-radius:6px;box-shadow:0 0 18px rgba(15,28,38,.4);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#B7C2CC;transition:transform .15s,background .15s,box-shadow .15s;padding:10px;text-align:center}
+.tile img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;filter:brightness(.45) saturate(.6);transition:filter .15s}
+.tile .name{font-size:17px;font-weight:500;line-height:1.25}
+.tile .sub{font-size:13px;color:#8E9AA5}
+.tile.pic .name{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-size:13px;background:linear-gradient(transparent,rgba(2,3,4,.9));color:#C9D2DA}
+.tile.on{background:#1B2F40;border-color:#8FC1E3;color:#F2F6F9;box-shadow:0 0 34px rgba(143,193,227,.4);transform:scale(1.06);z-index:2}
+.tile.on img{filter:none}
+.tile.on .sub{color:#C3CFD9}
+.switch{height:56px;box-sizing:border-box;background:#0B141B;border:2px solid #1A2630;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:10px;color:#B7C2CC;font-size:16px;font-weight:500;transition:transform .15s}
+.switch b{font-weight:500;color:#7F8D99}
+.switch.on{background:#1B2F40;border-color:#8FC1E3;color:#F2F6F9;box-shadow:0 0 34px rgba(143,193,227,.4);transform:scale(1.06)}
+.switch.on b{color:#8FC1E3}
+#foot{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:15px;color:#8E9AA5}
+</style>
+</head>
+<body>
+<div id="stage">
+<svg aria-hidden="true" width="1280" height="720" viewBox="0 0 1280 720" style="position: absolute; left: 0; top: 0">
+      <defs>
+        <radialGradient id="haze" cx="50%" cy="42%" r="62%">
+          <stop offset="0" stop-color="#1B2630"></stop>
+          <stop offset="0.55" stop-color="#0D1318"></stop>
+          <stop offset="1" stop-color="#06090C"></stop>
+        </radialGradient>
+        <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#0A1016"></stop>
+          <stop offset="1" stop-color="#020304"></stop>
+        </linearGradient>
+        <radialGradient id="spill" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#8FC1E3" stop-opacity="0.30"></stop>
+          <stop offset="1" stop-color="#8FC1E3" stop-opacity="0"></stop>
+        </radialGradient>
+        <linearGradient id="shaft" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#C8D6E2" stop-opacity="0.10"></stop>
+          <stop offset="1" stop-color="#C8D6E2" stop-opacity="0"></stop>
+        </linearGradient>
+      </defs>
+
+      <path d="M0 720 L0 300 Q70 190 190 170 Q300 70 470 96 Q600 30 760 78 Q930 36 1060 130 Q1200 150 1280 300 L1280 720 Z" fill="url(#haze)"></path>
+
+      <path d="M0 470 Q120 380 210 420 Q260 300 330 380 L330 720 L0 720 Z" fill="#0A0F13"></path>
+      <path d="M1280 450 Q1170 360 1090 410 Q1040 310 960 390 L960 720 L1280 720 Z" fill="#0A0F13"></path>
+
+      <path d="M560 40 L700 40 L860 640 L420 640 Z" fill="url(#shaft)"></path>
+
+      <path d="M210 160 L232 330 L262 150 Z M300 96 L318 250 L346 92 Z M388 86 L402 190 L424 84 Z M470 96 L492 300 L520 80 Z M566 56 L578 150 L598 50 Z M650 46 L672 210 L700 56 Z M760 78 L776 180 L800 68 Z M852 60 L872 280 L902 58 Z M950 72 L962 170 L986 86 Z M1030 112 L1050 300 L1080 140 Z M1120 150 L1134 250 L1156 168 Z" fill="#030506"></path>
+      <path d="M120 200 L138 300 L160 186 Z M1180 190 L1196 290 L1218 214 Z" fill="#030506"></path>
+
+      <rect x="0" y="612" width="1280" height="108" fill="url(#water)"></rect>
+      <ellipse cx="640" cy="650" rx="470" ry="46" fill="url(#spill)"></ellipse>
+      <ellipse cx="640" cy="300" rx="560" ry="250" fill="url(#spill)" opacity="0.45"></ellipse>
+      <path d="M90 640 L240 640 M330 668 L520 668 M760 676 L980 676 M1040 646 L1200 646" stroke="#1B2630" stroke-width="2" stroke-linecap="round"></path>
+
+      <path d="M170 604 L1110 604 L1060 720 L220 720 Z" fill="#06090B"></path>
+      <path d="M130 566 L1150 566 L1110 606 L170 606 Z" fill="#10161B" stroke="#232D36" stroke-width="1.5"></path>
+      <path d="M150 566 L150 520 M1130 566 L1130 520 M150 520 L196 520 M1084 520 L1130 520" stroke="#232D36" stroke-width="3" stroke-linecap="round" fill="none"></path>
+
+      <rect x="126" y="446" width="58" height="120" rx="4" fill="#090D10" stroke="#232D36" stroke-width="1.5"></rect>
+      <circle cx="142" cy="466" r="3" fill="#8FC1E3"></circle>
+      <circle cx="154" cy="466" r="3" fill="#2A3640"></circle>
+      <circle cx="142" cy="484" r="3" fill="#2A3640"></circle>
+      <circle cx="154" cy="484" r="3" fill="#8FC1E3"></circle>
+      <path d="M138 508 L172 508 M138 522 L172 522 M138 536 L172 536" stroke="#232D36" stroke-width="2"></path>
+      <path d="M1094 476 Q1094 462 1108 462 L1124 462 Q1138 462 1138 476 L1138 526 L1094 526 Z" fill="#070A0C" stroke="#232D36" stroke-width="1.5"></path>
+      <path d="M1088 526 L1144 526 L1144 538 L1088 538 Z M1113 538 L1119 538 L1119 560 L1113 560 Z M1096 566 L1136 566" fill="#070A0C" stroke="#232D36" stroke-width="1.5"></path>
+
+      <path d="M300 424 L316 424 L316 452 L300 452 Z M964 424 L980 424 L980 452 L964 452 Z" fill="#0B1014" stroke="#232D36" stroke-width="1.5"></path>
+      <rect x="196" y="126" width="888" height="300" rx="8" fill="#06090C" stroke="#28333D" stroke-width="2"></rect>
+      <path d="M236 126 L236 70 M1044 126 L1044 82" stroke="#161D23" stroke-width="5"></path>
+      <path d="M262 452 L1018 452 L1062 548 L218 548 Z" fill="#0C1115" stroke="#28333D" stroke-width="2"></path>
+      <path d="M244 548 L260 548 L260 566 L244 566 Z M1020 548 L1036 548 L1036 566 L1020 566 Z" fill="#0B1014" stroke="#232D36" stroke-width="1.5"></path>
+
+      <path d="M0 720 L0 520 Q40 560 70 640 Q96 690 150 720 Z" fill="#020304"></path>
+      <path d="M1280 720 L1280 500 Q1236 560 1214 640 Q1190 696 1130 720 Z" fill="#020304"></path>
+      <path d="M40 720 L62 610 L88 720 Z M1190 720 L1212 624 L1236 720 Z" fill="#020304"></path>
+    </svg>
+<div id="date"></div>
+<div id="clock"></div>
+<div id="msg"></div>
+<div id="wall"></div>
+<div id="desk"></div>
+<div id="foot"></div>
+</div>
+<script>
+var A = window.Android || {
+  getApps: function () { return '[]'; },
+  info: function () { return '{"address":"","adb":"Vorschau","auto":true}'; },
+  launch: function () {}, mirror: function () {}, settings: function () {},
+  toggleAuto: function () { return true; }
+};
+var wall = [], desk = [], focus = 0, auto = true;
+
+function fit() {
+  var s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+  document.getElementById('stage').style.transform = 'scale(' + s + ')';
+}
+function esc(t) {
+  return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
+function build() {
+  var apps = [];
+  try { apps = JSON.parse(A.getApps()); } catch (e) {}
+  wall = [{ id: 'mirror', label: 'Bildschirm spiegeln', sub: 'Fold / Wireless DeX' }];
+  for (var i = 0; i < apps.length && wall.length < 8; i++) {
+    wall.push({ id: 'app', pkg: apps[i].pkg, label: apps[i].label, icon: apps[i].icon });
+  }
+  desk = [{ id: 'auto', label: 'Spiegeln beim Einschalten:' }, { id: 'settings', label: 'Einstellungen' }];
+  var h = '';
+  for (var w = 0; w < wall.length; w++) {
+    var t = wall[w];
+    h += '<div class="tile' + (t.icon ? ' pic' : '') + '" id="t' + w + '">' +
+      (t.icon ? '<img alt="" src="' + t.icon + '">' : '') +
+      '<div class="name">' + esc(t.label) + '</div>' +
+      (t.sub ? '<div class="sub">' + esc(t.sub) + '</div>' : '') + '</div>';
+  }
+  document.getElementById('wall').innerHTML = h;
+  document.getElementById('desk').innerHTML =
+    '<div class="switch" id="t' + wall.length + '">Spiegeln beim Einschalten: <b id="autoText"></b></div>' +
+    '<div class="switch" id="t' + (wall.length + 1) + '">Einstellungen</div>';
+  if (focus > wall.length + 1) focus = 0;
+  paint();
+}
+function paint() {
+  var n = wall.length + desk.length;
+  for (var i = 0; i < n; i++) {
+    var el = document.getElementById('t' + i);
+    if (el) el.className = el.className.replace(/ on\b/, '') + (i === focus ? ' on' : '');
+  }
+  var a = document.getElementById('autoText');
+  if (a) a.textContent = auto ? 'An' : 'Aus';
+}
+function say(text) {
+  document.getElementById('msg').textContent = text;
+  clearTimeout(say.t);
+  say.t = setTimeout(function () { document.getElementById('msg').textContent = ''; }, 4000);
+}
+function status() {
+  var i = {};
+  try { i = JSON.parse(A.info()); } catch (e) {}
+  auto = i.auto !== false;
+  var parts = [];
+  if (i.address) parts.push('Fernbedienung am Handy: ' + i.address);
+  if (i.adb) parts.push('Steuerung: ' + i.adb);
+  document.getElementById('foot').textContent = parts.join('   ·   ');
+  paint();
+}
+function tick() {
+  var d = new Date();
+  var days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  var months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  document.getElementById('date').textContent = days[d.getDay()] + ', ' + d.getDate() + '. ' + months[d.getMonth()];
+  var m = d.getMinutes();
+  document.getElementById('clock').textContent = d.getHours() + ':' + (m < 10 ? '0' : '') + m;
+}
+function onKey(k) {
+  var n = wall.length, f = focus;
+  if (k === 'ok') { activate(); return; }
+  if (f < n) {
+    var col = f % 4, row = Math.floor(f / 4), rows = Math.ceil(n / 4);
+    if (k === 'left' && col > 0) f--;
+    if (k === 'right' && col < 3 && f + 1 < n) f++;
+    if (k === 'up' && row > 0) f -= 4;
+    if (k === 'down') {
+      if (row < rows - 1) f = Math.min(f + 4, n - 1);
+      else f = n + (col < 2 ? 0 : 1);
+    }
+  } else {
+    if (k === 'left' && f > n) f--;
+    if (k === 'right' && f < n + 1) f++;
+    if (k === 'up') f = Math.min(n - 1, (Math.ceil(n / 4) - 1) * 4 + (f === n ? 1 : 2));
+  }
+  focus = f;
+  paint();
+}
+function activate() {
+  var n = wall.length;
+  if (focus < n) {
+    var t = wall[focus];
+    if (t.id === 'mirror') { say('Bildschirmspiegelung startet …'); A.mirror(); }
+    else { say(t.label + ' startet …'); A.launch(t.pkg); }
+  } else if (focus === n) {
+    auto = A.toggleAuto();
+    say('Spiegeln beim Einschalten: ' + (auto ? 'an' : 'aus'));
+    paint();
+  } else {
+    A.settings();
+  }
+}
+function refresh() { build(); status(); tick(); }
+document.addEventListener('keydown', function (e) {
+  var map = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok' };
+  if (!window.Android && map[e.key]) onKey(map[e.key]);
+});
+window.addEventListener('resize', fit);
+fit(); refresh();
+setInterval(tick, 10000);
+setInterval(status, 5000);
+</script>
+</body>
+</html>
