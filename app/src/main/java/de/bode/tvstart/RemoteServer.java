@@ -104,7 +104,7 @@ final class RemoteServer extends Thread {
             } else if ("/api/status".equals(path)) {
                 JSONObject o = new JSONObject();
                 o.put("autostart", Apps.mayStartFromBackground(context));
-                o.put("auto", Apps.autoMirror(context));
+                o.put("auto", Apps.autoLabel(context));
                 body = o.toString().getBytes("UTF-8");
                 type = "application/json; charset=utf-8";
             } else if ("/api/launch".equals(path)) {

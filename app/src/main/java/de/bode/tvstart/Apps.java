@@ -32,6 +32,7 @@ final class Apps {
 
     private static final String PREFS = "tvstart";
     private static final String KEY_AUTO_MIRROR = "autoMirror";
+    private static final String KEY_AUTO_TARGET = "autoTarget";
 
     static final class Entry {
         String packageName;
@@ -201,15 +202,55 @@ final class Apps {
         return "Zur Kommandozentrale";
     }
 
-    static boolean autoMirror(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getBoolean(KEY_AUTO_MIRROR, true);
+    // ---------- Was beim Einschalten startet ----------
+
+    /** "" = nichts, "mirror" = Bildschirmspiegelung, sonst der Paketname einer App der Wand. */
+    static String autoTarget(Context context) {
+        android.content.SharedPreferences p =
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (p.contains(KEY_AUTO_TARGET)) {
+            return p.getString(KEY_AUTO_TARGET, "");
+        }
+        return p.getBoolean(KEY_AUTO_MIRROR, true) ? "mirror" : "";
     }
 
-    static boolean toggleAutoMirror(Context context) {
-        boolean on = !autoMirror(context);
+    static String autoLabel(Context context) {
+        String target = autoTarget(context);
+        if (target.isEmpty()) {
+            return "Nichts";
+        }
+        if ("mirror".equals(target)) {
+            return "Bildschirm spiegeln";
+        }
+        for (Entry e : wall(context)) {
+            if (e.packageName.equals(target)) {
+                return e.label;
+            }
+        }
+        return "Nichts";
+    }
+
+    /** Schaltet zur naechsten Moeglichkeit weiter: Spiegeln, jede App der Wand, nichts. */
+    static String cycleAuto(Context context) {
+        List<String> options = new ArrayList<String>();
+        options.add("mirror");
+        for (Entry e : wall(context)) {
+            options.add(e.packageName);
+        }
+        options.add("");
+        int i = options.indexOf(autoTarget(context));
+        String next = options.get((i + 1) % options.size());
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean(KEY_AUTO_MIRROR, on).apply();
-        return on;
+                .putString(KEY_AUTO_TARGET, next).apply();
+        return autoLabel(context);
+    }
+
+    static void runAuto(Context context) {
+        String target = autoTarget(context);
+        if ("mirror".equals(target)) {
+            mirror(context);
+        } else if (!target.isEmpty()) {
+            launch(context, target);
+        }
     }
 }

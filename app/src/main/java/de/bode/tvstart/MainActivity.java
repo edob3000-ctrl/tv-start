@@ -71,9 +71,7 @@ public class MainActivity extends Activity {
     private void handleIntent(Intent intent) {
         if (intent != null && intent.getBooleanExtra(EXTRA_AUTO, false)) {
             intent.removeExtra(EXTRA_AUTO);
-            if (Apps.autoMirror(this)) {
-                Apps.mirror(this);
-            }
+            Apps.runAuto(this);
         }
     }
 
@@ -132,7 +130,7 @@ public class MainActivity extends Activity {
             try {
                 o.put("address", RemoteServer.address());
                 o.put("autostart", Apps.mayStartFromBackground(MainActivity.this));
-                o.put("auto", Apps.autoMirror(MainActivity.this));
+                o.put("auto", Apps.autoLabel(MainActivity.this));
             } catch (Exception ignored) {
             }
             return o.toString();
@@ -159,8 +157,8 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public boolean toggleAuto() {
-            return Apps.toggleAutoMirror(MainActivity.this);
+        public String toggleAuto() {
+            return Apps.cycleAuto(MainActivity.this);
         }
 
         @JavascriptInterface

@@ -99,11 +99,11 @@ body{font-family:"Amazon Ember",Roboto,system-ui,sans-serif;color:#D5DBE0}
 <script>
 var A = window.Android || {
   getApps: function () { return '[]'; },
-  info: function () { return '{"address":"","autostart":false,"auto":true}'; },
+  info: function () { return '{"address":"","autostart":false,"auto":"Bildschirm spiegeln"}'; },
   launch: function () {}, mirror: function () {}, settings: function () {},
-  toggleAuto: function () { return true; }
+  toggleAuto: function () { return 'Nichts'; }
 };
-var wall = [], desk = [], focus = 0, auto = true;
+var wall = [], desk = [], focus = 0, auto = '';
 
 function fit() {
   var w = document.documentElement.clientWidth || window.innerWidth;
@@ -122,7 +122,7 @@ function build() {
   for (var i = 0; i < apps.length && wall.length < 8; i++) {
     wall.push({ id: 'app', pkg: apps[i].pkg, label: apps[i].label, icon: apps[i].icon });
   }
-  desk = [{ id: 'auto', label: 'Spiegeln beim Einschalten:' }, { id: 'settings', label: 'Einstellungen' }];
+  desk = [{ id: 'auto', label: 'Beim Einschalten:' }, { id: 'settings', label: 'Einstellungen' }];
   var h = '';
   for (var w = 0; w < wall.length; w++) {
     var t = wall[w];
@@ -133,7 +133,7 @@ function build() {
   }
   document.getElementById('wall').innerHTML = h;
   document.getElementById('desk').innerHTML =
-    '<div class="switch" id="t' + wall.length + '">Spiegeln beim Einschalten: <b id="autoText"></b></div>' +
+    '<div class="switch" id="t' + wall.length + '">Beim Einschalten: <b id="autoText"></b></div>' +
     '<div class="switch" id="t' + (wall.length + 1) + '">Einstellungen</div>';
   if (focus > wall.length + 1) focus = 0;
   paint();
@@ -145,7 +145,7 @@ function paint() {
     if (el) el.className = el.className.replace(/ on\b/, '') + (i === focus ? ' on' : '');
   }
   var a = document.getElementById('autoText');
-  if (a) a.textContent = auto ? 'An' : 'Aus';
+  if (a) a.textContent = auto;
 }
 function say(text) {
   document.getElementById('msg').textContent = text;
@@ -155,7 +155,7 @@ function say(text) {
 function status() {
   var i = {};
   try { i = JSON.parse(A.info()); } catch (e) {}
-  auto = i.auto !== false;
+  auto = i.auto || 'Nichts';
   var parts = [];
   if (i.address) parts.push('Adresse für die Fold-App: ' + i.address.split(':')[0]);
   parts.push(i.autostart ? 'Autostart freigegeben' : 'Autostart wartet auf die Fold-App');
@@ -198,7 +198,7 @@ function activate() {
     else { say(t.label + ' startet …'); A.launch(t.pkg); }
   } else if (focus === n) {
     auto = A.toggleAuto();
-    say('Spiegeln beim Einschalten: ' + (auto ? 'an' : 'aus'));
+    say('Beim Einschalten startet: ' + auto);
     paint();
   } else {
     A.settings();
