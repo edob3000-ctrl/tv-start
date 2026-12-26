@@ -39,7 +39,7 @@ android {
 
     packaging {
         resources {
-            excludes += ['META-INF/*.kotlin_module', 'META-INF/versions/**', 'META-INF/*.version']
+            excludes += ['META-INF/*.kotlin_module', 'META-INF/versions/**', 'META-INF/*.version', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/AL2.0', 'META-INF/LGPL2.1']
         }
     }
 
@@ -51,5 +51,11 @@ android {
 
 dependencies {
     // ADB-Verbindung zum Stick selbst: Tasten, Lautstaerke, Aufwecken.
-    implementation 'dev.mobile:dadb:1.2.7'
+    implementation('dev.mobile:dadb:1.2.7') {
+        exclude group: 'org.junit.jupiter'
+        exclude group: 'org.junit.platform'
+        exclude group: 'org.junit'
+        exclude group: 'org.opentest4j'
+        exclude group: 'org.apiguardian'
+    }
 }
