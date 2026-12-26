@@ -33,6 +33,7 @@ final class Apps {
     private static final String PREFS = "tvstart";
     private static final String KEY_AUTO_MIRROR = "autoMirror";
     private static final String KEY_AUTO_TARGET = "autoTarget";
+    private static final String KEY_HOME = "homeRedirect";
 
     static final class Entry {
         String packageName;
@@ -251,6 +252,34 @@ final class Apps {
             mirror(context);
         } else if (!target.isEmpty()) {
             launch(context, target);
+        }
+    }
+
+    // ---------- Home-Taste ----------
+
+    /** Soll die Home-Taste in die Hoehle fuehren statt auf Amazons Startseite? */
+    static boolean homeRedirect(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getBoolean(KEY_HOME, true);
+    }
+
+    static boolean toggleHomeRedirect(Context context) {
+        boolean on = !homeRedirect(context);
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean(KEY_HOME, on).apply();
+        return on;
+    }
+
+    /** Darf die App sehen, welche App gerade vorn ist? Noetig fuer die Home-Taste. */
+    static boolean maySeeForeground(Context context) {
+        try {
+            android.app.AppOpsManager ops = (android.app.AppOpsManager)
+                    context.getSystemService(Context.APP_OPS_SERVICE);
+            int mode = ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+                    android.os.Process.myUid(), context.getPackageName());
+            return mode == android.app.AppOpsManager.MODE_ALLOWED;
+        } catch (Throwable t) {
+            return false;
         }
     }
 }

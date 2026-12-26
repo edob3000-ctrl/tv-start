@@ -12,7 +12,7 @@ body{font-family:"Amazon Ember",Roboto,system-ui,sans-serif;color:#D5DBE0}
 #clock{position:absolute;right:56px;top:22px;font-size:44px;font-weight:300;line-height:1;color:#D5DBE0}
 #msg{position:absolute;left:196px;top:92px;width:888px;text-align:center;font-size:18px;color:#8FC1E3}
 #wall{position:absolute;left:219px;top:148px;width:842px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-#desk{position:absolute;left:310px;top:472px;width:660px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#desk{position:absolute;left:272px;top:472px;width:736px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .tile{position:relative;height:121px;box-sizing:border-box;background:#0B141B;border:2px solid #1A2630;border-radius:6px;box-shadow:0 0 18px rgba(15,28,38,.4);overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#B7C2CC;transition:transform .15s,background .15s,box-shadow .15s;padding:10px;text-align:center}
 .tile img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;filter:brightness(.45) saturate(.6);transition:filter .15s}
 .tile .name{font-size:17px;font-weight:500;line-height:1.25}
@@ -21,7 +21,7 @@ body{font-family:"Amazon Ember",Roboto,system-ui,sans-serif;color:#D5DBE0}
 .tile.on{background:#1B2F40;border-color:#8FC1E3;color:#F2F6F9;box-shadow:0 0 34px rgba(143,193,227,.4);transform:scale(1.06);z-index:2}
 .tile.on img{filter:none}
 .tile.on .sub{color:#C3CFD9}
-.switch{height:56px;box-sizing:border-box;background:#0B141B;border:2px solid #1A2630;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:10px;color:#B7C2CC;font-size:16px;font-weight:500;transition:transform .15s}
+.switch{height:56px;box-sizing:border-box;background:#0B141B;border:2px solid #1A2630;border-radius:6px;display:flex;align-items:center;justify-content:center;gap:10px;color:#B7C2CC;font-size:15px;font-weight:500;transition:transform .15s;white-space:nowrap;overflow:hidden}
 .switch b{font-weight:500;color:#7F8D99}
 .switch.on{background:#1B2F40;border-color:#8FC1E3;color:#F2F6F9;box-shadow:0 0 34px rgba(143,193,227,.4);transform:scale(1.06)}
 .switch.on b{color:#8FC1E3}
@@ -101,9 +101,9 @@ var A = window.Android || {
   getApps: function () { return '[]'; },
   info: function () { return '{"address":"","autostart":false,"auto":"Bildschirm spiegeln"}'; },
   launch: function () {}, mirror: function () {}, settings: function () {},
-  toggleAuto: function () { return 'Nichts'; }
+  toggleAuto: function () { return 'Nichts'; }, toggleHome: function () { return true; }
 };
-var wall = [], desk = [], focus = 0, auto = '';
+var wall = [], desk = [], focus = 0, auto = '', home = true;
 
 function fit() {
   var w = document.documentElement.clientWidth || window.innerWidth;
@@ -122,7 +122,7 @@ function build() {
   for (var i = 0; i < apps.length && wall.length < 8; i++) {
     wall.push({ id: 'app', pkg: apps[i].pkg, label: apps[i].label, icon: apps[i].icon });
   }
-  desk = [{ id: 'auto', label: 'Beim Einschalten:' }, { id: 'settings', label: 'Einstellungen' }];
+  desk = [{ id: 'auto' }, { id: 'home' }, { id: 'settings' }];
   var h = '';
   for (var w = 0; w < wall.length; w++) {
     var t = wall[w];
@@ -133,9 +133,10 @@ function build() {
   }
   document.getElementById('wall').innerHTML = h;
   document.getElementById('desk').innerHTML =
-    '<div class="switch" id="t' + wall.length + '">Beim Einschalten: <b id="autoText"></b></div>' +
-    '<div class="switch" id="t' + (wall.length + 1) + '">Einstellungen</div>';
-  if (focus > wall.length + 1) focus = 0;
+    '<div class="switch" id="t' + wall.length + '">Start: <b id="autoText"></b></div>' +
+    '<div class="switch" id="t' + (wall.length + 1) + '">Home-Taste: <b id="homeText"></b></div>' +
+    '<div class="switch" id="t' + (wall.length + 2) + '">Einstellungen</div>';
+  if (focus > wall.length + 2) focus = 0;
   paint();
 }
 function paint() {
@@ -146,6 +147,8 @@ function paint() {
   }
   var a = document.getElementById('autoText');
   if (a) a.textContent = auto;
+  var hm = document.getElementById('homeText');
+  if (hm) hm.textContent = home ? 'Höhle' : 'Amazon';
 }
 function say(text) {
   document.getElementById('msg').textContent = text;
@@ -156,9 +159,11 @@ function status() {
   var i = {};
   try { i = JSON.parse(A.info()); } catch (e) {}
   auto = i.auto || 'Nichts';
+  home = i.home !== false;
   var parts = [];
   if (i.address) parts.push('Adresse für die Fold-App: ' + i.address.split(':')[0]);
-  parts.push(i.autostart ? 'Autostart freigegeben' : 'Autostart wartet auf die Fold-App');
+  if (!i.autostart) parts.push('Autostart noch nicht freigegeben');
+  if (home && !i.usage) parts.push('Home-Taste noch nicht freigegeben');
   document.getElementById('foot').textContent = parts.join('   ·   ');
   paint();
 }
@@ -180,12 +185,12 @@ function onKey(k) {
     if (k === 'up' && row > 0) f -= 4;
     if (k === 'down') {
       if (row < rows - 1) f = Math.min(f + 4, n - 1);
-      else f = n + (col < 2 ? 0 : 1);
+      else f = n + [0, 1, 1, 2][col];
     }
   } else {
     if (k === 'left' && f > n) f--;
-    if (k === 'right' && f < n + 1) f++;
-    if (k === 'up') f = Math.min(n - 1, (Math.ceil(n / 4) - 1) * 4 + (f === n ? 1 : 2));
+    if (k === 'right' && f < n + 2) f++;
+    if (k === 'up') f = Math.min(n - 1, (Math.ceil(n / 4) - 1) * 4 + [0, 1, 3][f - n]);
   }
   focus = f;
   paint();
@@ -199,6 +204,10 @@ function activate() {
   } else if (focus === n) {
     auto = A.toggleAuto();
     say('Beim Einschalten startet: ' + auto);
+    paint();
+  } else if (focus === n + 1) {
+    home = A.toggleHome();
+    say(home ? 'Home-Taste führt in die Höhle' : 'Home-Taste führt zu Amazon');
     paint();
   } else {
     A.settings();

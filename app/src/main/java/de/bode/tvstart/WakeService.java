@@ -4,12 +4,16 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 
 /**
@@ -24,9 +28,53 @@ public class WakeService extends Service {
     private final BroadcastReceiver screenOn = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            quietUntil = System.currentTimeMillis() + 8000;
             MainActivity.launch(context, true);
         }
     };
+
+    private static final String AMAZON_HOME = "com.amazon.tv.launcher";
+
+    /** Nach dem Einschalten kurz nicht eingreifen, damit der Autostart nicht gestoert wird. */
+    private static volatile long quietUntil = 0;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private long lastSeen = System.currentTimeMillis();
+
+    /** Schaut nach, ob Amazons Startseite nach vorn gekommen ist, und holt dann die Hoehle. */
+    private final Runnable homeWatch = new Runnable() {
+        @Override
+        public void run() {
+            try {
+                checkHome();
+            } catch (Throwable ignored) {
+            }
+            handler.postDelayed(this, 400);
+        }
+    };
+
+    private void checkHome() {
+        long now = System.currentTimeMillis();
+        UsageStatsManager usm = (UsageStatsManager) getSystemService(USAGE_STATS_SERVICE);
+        if (usm == null) {
+            return;
+        }
+        UsageEvents events = usm.queryEvents(lastSeen, now + 1000);
+        UsageEvents.Event e = new UsageEvents.Event();
+        boolean amazonOnTop = false;
+        while (events.hasNextEvent()) {
+            events.getNextEvent(e);
+            if (e.getTimeStamp() >= lastSeen) {
+                lastSeen = e.getTimeStamp() + 1;
+            }
+            if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED) {
+                amazonOnTop = AMAZON_HOME.equals(e.getPackageName());
+            }
+        }
+        if (amazonOnTop && now > quietUntil && Apps.homeRedirect(this)) {
+            MainActivity.launch(this, false);
+        }
+    }
 
     private boolean registered = false;
     private PowerManager.WakeLock wakeLock;
@@ -73,6 +121,8 @@ public class WakeService extends Service {
         } catch (Throwable ignored) {
         }
 
+        handler.postDelayed(homeWatch, 400);
+
         synchronized (WakeService.class) {
             if (server == null) {
                 server = new RemoteServer(this);
@@ -88,6 +138,7 @@ public class WakeService extends Service {
 
     @Override
     public void onDestroy() {
+        handler.removeCallbacks(homeWatch);
         if (registered) {
             try {
                 unregisterReceiver(screenOn);

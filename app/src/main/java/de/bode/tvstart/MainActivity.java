@@ -131,6 +131,8 @@ public class MainActivity extends Activity {
                 o.put("address", RemoteServer.address());
                 o.put("autostart", Apps.mayStartFromBackground(MainActivity.this));
                 o.put("auto", Apps.autoLabel(MainActivity.this));
+                o.put("home", Apps.homeRedirect(MainActivity.this));
+                o.put("usage", Apps.maySeeForeground(MainActivity.this));
             } catch (Exception ignored) {
             }
             return o.toString();
@@ -159,6 +161,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String toggleAuto() {
             return Apps.cycleAuto(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public boolean toggleHome() {
+            return Apps.toggleHomeRedirect(MainActivity.this);
         }
 
         @JavascriptInterface
