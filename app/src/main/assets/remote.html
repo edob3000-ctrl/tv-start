@@ -17,7 +17,7 @@ button:active{background:#1B2F40 !important;border-color:#8FC1E3 !important}
 #status{font-size:14px;color:#8FC1E3;min-height:18px;margin-top:2px}
 #power{width:48px;height:48px;border-radius:24px;border:2px solid #8FC1E3;background:#0B141B;color:#8FC1E3;display:flex;align-items:center;justify-content:center}
 #wall{background:#06090C;border:2px solid #28333D;border-radius:8px;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.app{height:58px;box-sizing:border-box;background:#0B141B;border:2px solid #1A2630;border-radius:6px;padding:0 10px;display:flex;align-items:center;gap:10px;color:#B7C2CC;text-align:left;font-size:14px;font-weight:500;line-height:1.2;overflow:hidden}
+.app{min-height:58px;box-sizing:border-box;background:#0B141B;border:2px solid #1A2630;border-radius:6px;padding:0 10px;display:flex;align-items:center;gap:10px;color:#B7C2CC;text-align:left;font-size:14px;font-weight:500;line-height:1.2;overflow:hidden}
 .app img{width:56px;height:32px;object-fit:cover;border-radius:3px;flex:none}
 #pad{position:relative;width:210px;height:210px;border-radius:105px;background:#0B1116;border:2px solid #28333D;margin:0 auto}
 #pad button{position:absolute;width:60px;height:60px;border:0;border-radius:30px;background:transparent;color:#D5DBE0}
@@ -125,7 +125,12 @@ if (P) {
   document.getElementById('page').appendChild(foot);
   setInterval(poll, 1000);
 } else {
-  say('Im Browser: nur App-Starts. Tasten gehen über die Fold-App.');
+  document.getElementById('pad').style.display = 'none';
+  document.getElementById('power').style.display = 'none';
+  var ks = document.querySelectorAll('#keys button');
+  for (var k = 0; k < ks.length; k++) if (ks[k].dataset.key) ks[k].style.display = 'none';
+  document.getElementById('keys').style.gridTemplateColumns = '1fr';
+  say('Tippen startet die App am Fernseher');
 }
 load();
 </script>
