@@ -24,6 +24,7 @@ button:active{background:#1B2F40 !important;border-color:#8FC1E3 !important}
 #ok{left:67px !important;top:67px;width:76px !important;height:76px !important;border-radius:38px !important;background:#8FC1E3 !important;color:#060607 !important;font-size:18px;font-weight:600;box-shadow:0 0 28px #8FC1E3}
 #keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 #keys button{height:52px;border-radius:8px;border:2px solid #1A2630;background:#0B141B;color:#D5DBE0;font-size:15px;font-weight:500}
+#keys a{grid-column:1/-1;height:52px;box-sizing:border-box;border-radius:8px;border:2px solid #8FC1E3;background:#0B141B;color:#8FC1E3;font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;text-decoration:none}
 </style>
 </head>
 <body>
@@ -55,6 +56,7 @@ button:active{background:#1B2F40 !important;border-color:#8FC1E3 !important}
     <button data-key="quieter">Leiser</button>
     <button data-key="mute">Stumm</button>
     <button data-key="louder">Lauter</button>
+    <a id="firetv" href="intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.amazon.storm.lightning.client.aosp;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dcom.amazon.storm.lightning.client.aosp;end">Fire-TV-Fernbedienung öffnen</a>
   </div>
 </div>
 <script>
